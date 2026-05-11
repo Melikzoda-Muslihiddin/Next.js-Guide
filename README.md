@@ -21,14 +21,9 @@
 15. Upgrading
 16. Deploying
 
-## Запуск локально
+## Others
 
-```bash
-npm install
-npm run dev
-```
-
-Открой [http://localhost:3000](http://localhost:3000)
+Открой [next-js-guide-red.vercel.app](next-js-guide-red.vercel.app)
 
 ## Технологии
 
@@ -38,10 +33,4 @@ npm run dev
 - **TypeScript**
 - Шрифты: Syne + JetBrains Mono
 
-## Деплой на Vercel
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
-
-1. Залей на GitHub
-2. Зайди на [vercel.com](https://vercel.com) → New Project
-3. Выбери репозиторий → Deploy
+Good luck with your studies!!!
