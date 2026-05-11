@@ -1,57 +1,69 @@
-import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { topics } from '@/lib/topics'
-import type { Metadata } from 'next'
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { topics } from "@/lib/topics";
+import type { Metadata } from "next";
 
 interface Props {
-  params: { slug: string }
+  params: Promise<{ slug: string }>;
 }
 
 export function generateStaticParams() {
-  return topics.map(t => ({ slug: t.slug }))
+  return topics.map((t) => ({ slug: t.slug }));
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const topic = topics.find(t => t.slug === params.slug)
-  if (!topic) return { title: 'Not Found' }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const topic = topics.find((t) => t.slug === slug);
+  if (!topic) return { title: "Not Found" };
   return {
     title: `${topic.title} — Next.js Guide`,
     description: topic.subtitle,
-  }
+  };
 }
 
 const tagClass: Record<string, string> = {
-  purple: 'tag-purple',
-  teal:   'tag-teal',
-  amber:  'tag-amber',
-  blue:   'tag-blue',
-}
+  purple: "tag-purple",
+  teal: "tag-teal",
+  amber: "tag-amber",
+  blue: "tag-blue",
+};
 
 function highlightCode(code: string): string {
-  return code
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    // comments
-    .replace(/(\/\/[^\n]*)/g, '<span class="token-cm">$1</span>')
-    // strings
-    .replace(/('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g, '<span class="token-str">$1</span>')
-    // keywords
-    .replace(/\b(export|default|import|from|async|await|const|let|var|function|return|if|else|new|typeof|instanceof)\b/g,
-      '<span class="token-kw">$1</span>')
-    // JSX tags (basic)
-    .replace(/(&lt;\/?[A-Za-z][A-Za-z0-9.]*)/g, '<span class="token-tag">$1</span>')
-    // functions
-    .replace(/\b([A-Z][a-zA-Z]+)\(/g, '<span class="token-fn">$1</span>(')
+  return (
+    code
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      // comments
+      .replace(/(\/\/[^\n]*)/g, '<span class="token-cm">$1</span>')
+      // strings
+      .replace(
+        /('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g,
+        '<span class="token-str">$1</span>',
+      )
+      // keywords
+      .replace(
+        /\b(export|default|import|from|async|await|const|let|var|function|return|if|else|new|typeof|instanceof)\b/g,
+        '<span class="token-kw">$1</span>',
+      )
+      // JSX tags (basic)
+      .replace(
+        /(&lt;\/?[A-Za-z][A-Za-z0-9.]*)/g,
+        '<span class="token-tag">$1</span>',
+      )
+      // functions
+      .replace(/\b([A-Z][a-zA-Z]+)\(/g, '<span class="token-fn">$1</span>(')
+  );
 }
 
-export default function TopicPage({ params }: Props) {
-  const idx = topics.findIndex(t => t.slug === params.slug)
-  if (idx === -1) notFound()
+export default async function TopicPage({ params }: Props) {
+  const { slug } = await params;
+  const idx = topics.findIndex((t) => t.slug === slug);
+  if (idx === -1) notFound();
 
-  const topic = topics[idx]
-  const prev  = idx > 0 ? topics[idx - 1] : null
-  const next  = idx < topics.length - 1 ? topics[idx + 1] : null
+  const topic = topics[idx];
+  const prev = idx > 0 ? topics[idx - 1] : null;
+  const next = idx < topics.length - 1 ? topics[idx + 1] : null;
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10 animate-fade-up">
@@ -60,10 +72,10 @@ export default function TopicPage({ params }: Props) {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {/* Number badge */}
           <span className="font-mono text-xs text-white/25">
-            {String(idx + 1).padStart(2, '0')} / {topics.length}
+            {String(idx + 1).padStart(2, "0")} / {topics.length}
           </span>
           {/* Tags */}
-          {topic.tags.map(tag => (
+          {topic.tags.map((tag) => (
             <span
               key={tag.label}
               className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tagClass[tag.color]}`}
@@ -83,7 +95,9 @@ export default function TopicPage({ params }: Props) {
       <section className="mb-6 rounded-xl border border-white/6 bg-white/[0.02] p-5">
         <div className="mb-2 flex items-center gap-2">
           <span className="text-lg">💡</span>
-          <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">Аналогия</h2>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-white/30">
+            Аналогия
+          </h2>
         </div>
         <p className="text-sm leading-relaxed text-white/65">{topic.analogy}</p>
       </section>
@@ -106,14 +120,18 @@ export default function TopicPage({ params }: Props) {
 
       {/* Code */}
       <section className="mb-6">
-        <h2 className="mb-3 text-xs font-bold uppercase tracking-widest text-white/30">Код</h2>
+        <h2 className="mb-3 text-xs font-bold uppercase tracking-widest text-white/30">
+          Код
+        </h2>
         <div className="relative rounded-xl border border-white/6 bg-[#0d0d18]">
           {/* Dots */}
           <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
             <div className="h-2.5 w-2.5 rounded-full bg-red-500/50" />
             <div className="h-2.5 w-2.5 rounded-full bg-yellow-500/50" />
             <div className="h-2.5 w-2.5 rounded-full bg-green-500/50" />
-            <span className="ml-2 text-[10px] text-white/20 font-mono">example.tsx</span>
+            <span className="ml-2 text-[10px] text-white/20 font-mono">
+              example.tsx
+            </span>
           </div>
           <pre className="overflow-x-auto p-5">
             <code
@@ -134,11 +152,21 @@ export default function TopicPage({ params }: Props) {
         </div>
         <ul className="space-y-2.5">
           {topic.notebook.map((note, i) => (
-            <li key={i} className="flex gap-3 text-sm text-white/60 leading-relaxed">
+            <li
+              key={i}
+              className="flex gap-3 text-sm text-white/60 leading-relaxed"
+            >
               <span className="mt-0.5 shrink-0 font-mono text-[10px] text-purple-500/60">
-                {String(i + 1).padStart(2, '0')}
+                {String(i + 1).padStart(2, "0")}
               </span>
-              <span dangerouslySetInnerHTML={{ __html: note.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white/90 font-semibold">$1</strong>') }} />
+              <span
+                dangerouslySetInnerHTML={{
+                  __html: note.replace(
+                    /\*\*(.*?)\*\*/g,
+                    '<strong class="text-white/90 font-semibold">$1</strong>',
+                  ),
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -183,5 +211,5 @@ export default function TopicPage({ params }: Props) {
         )}
       </div>
     </div>
-  )
+  );
 }
