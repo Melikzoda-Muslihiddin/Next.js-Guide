@@ -23,7 +23,7 @@ export default function HomePage() {
           {/* Badge */}
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-4 py-1.5 text-sm text-purple-300">
             <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
-            16 тем · Интерактивный справочник
+            38 тем · Интерактивный справочник
           </div>
 
           <h1 className="mb-4 font-[family-name:var(--font-syne)] text-5xl font-extrabold leading-tight md:text-6xl">

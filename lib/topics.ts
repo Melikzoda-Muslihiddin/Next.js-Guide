@@ -633,4 +633,858 @@ const nextConfig = { output: 'export' }
       'Переменные окружения: .env.local (дев), в панели платформы (прод). Не коммить .env!',
     ],
   },
+  {
+    id: 16,
+    slug: 'layout-js',
+    title: 'layout.js',
+    subtitle: 'API-справочник файла layout.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Роутинг', color: 'purple' }],
+    analogy: 'layout.tsx — рамка для картины. Страницы (page.tsx) меняются, рамка (шапка, меню, подвал) остаётся. При навигации layout не пересоздаётся и не теряет состояние.',
+    react: 'В React оборачиваешь каждый маршрут в <Layout> вручную. Нет автоматической вложенности.',
+    next: 'layout.tsx в папке автоматически оборачивает все дочерние page.tsx. Вложенность работает из коробки.',
+    code: `// app/layout.tsx — корневой, ОБЯЗАТЕЛЕН. Содержит <html> и <body>
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="ru">
+      <body>{children}</body>
+    </html>
+  )
+}
+
+// Экспорт метаданных
+export const metadata = {
+  title: 'Мой сайт',
+  description: 'Описание',
+}
+
+// app/dashboard/layout.tsx — вложенный layout
+export default function DashboardLayout({ children }) {
+  return (
+    <div className="flex">
+      <Sidebar />
+      <main>{children}</main>
+    </div>
+  )
+}`,
+    notebook: [
+      'app/layout.tsx — корневой, обязателен. Единственное место где должны быть <html> и <body>',
+      'layout НЕ ремаунтируется при навигации — состояние и данные сохраняются',
+      'Вложенность: /app/layout.tsx → /app/dashboard/layout.tsx → page.tsx',
+      'Из layout можно экспортировать metadata и generateMetadata для SEO',
+    ],
+  },
+  {
+    id: 17,
+    slug: 'page-js',
+    title: 'page.js',
+    subtitle: 'API-справочник файла page.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Роутинг', color: 'purple' }],
+    analogy: 'page.tsx — сама картина внутри рамки (layout). Каждая папка в /app с файлом page.tsx становится публичным URL. Без page.tsx — папка есть, маршрут недоступен.',
+    react: 'В React Router каждый <Route> указывает компонент вручную. Нет файловой системы как основы роутинга.',
+    next: 'page.tsx в папке = автоматически публичный маршрут. Структура папок = URL.',
+    code: `// app/page.tsx → URL: /
+export default function HomePage() {
+  return <h1>Главная</h1>
+}
+
+// app/about/page.tsx → URL: /about
+export default function AboutPage() {
+  return <h1>О нас</h1>
+}
+
+// app/blog/[slug]/page.tsx → URL: /blog/my-post
+export default async function BlogPost({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ tab: string }>
+}) {
+  const { slug } = await params       // "my-post"
+  const { tab } = await searchParams  // ?tab=comments
+  return <article>{slug}</article>
+}`,
+    notebook: [
+      'page.tsx = публичный маршрут. Без page.tsx папка существует но URL недоступен',
+      'props.params — параметры динамического маршрута. В Next.js 15 — Promise, нужен await',
+      'props.searchParams — query параметры (?key=value). Только в page.tsx, не в layout',
+      'page.tsx — всегда лист дерева маршрутов. Не оборачивает дочерние маршруты',
+    ],
+  },
+  {
+    id: 18,
+    slug: 'loading-js',
+    title: 'loading.js',
+    subtitle: 'API-справочник файла loading.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'UX', color: 'purple' }],
+    analogy: 'loading.tsx — скелетон-экран. Пока page.tsx загружает данные с сервера, пользователь видит "заглушку", а не пустой белый экран. Layout при этом остаётся видимым.',
+    react: 'Вручную: const [loading, setLoading] = useState(true), затем if (loading) return <Spinner />.',
+    next: 'Создай loading.tsx рядом с page.tsx — Next.js автоматически оборачивает в <Suspense>.',
+    code: `// app/dashboard/loading.tsx
+// Показывается ПОКА dashboard/page.tsx ждёт async данные
+export default function Loading() {
+  return (
+    <div className="animate-pulse space-y-4">
+      <div className="h-8 bg-white/10 rounded w-1/3" />
+      <div className="h-4 bg-white/10 rounded w-full" />
+      <div className="h-4 bg-white/10 rounded w-5/6" />
+    </div>
+  )
+}
+
+// app/dashboard/page.tsx — async страница
+export default async function Dashboard() {
+  // loading.tsx виден пока ждём fetchData()
+  const data = await fetchData()
+  return <main>{/* контент */}</main>
+}`,
+    notebook: [
+      'loading.tsx автоматически оборачивает page.tsx в React <Suspense>',
+      'Показывается мгновенно — layout рендерится сразу, только контент страницы заменяется',
+      'Работает на уровне сегмента: loading.tsx в /dashboard обернёт только /dashboard/*',
+      'Используй скелетоны (skeleton screens) вместо спиннеров — лучше UX',
+    ],
+  },
+  {
+    id: 19,
+    slug: 'not-found-js',
+    title: 'not-found.js',
+    subtitle: 'API-справочник файла not-found.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'UX', color: 'amber' }],
+    analogy: '404 страница — табличка "Закрыто" на двери. not-found.tsx говорит пользователю: маршрут существует, но конкретный ресурс (статья, товар) не найден.',
+    react: 'Вручную проверяешь условие if (!post) return <NotFoundComponent /> или редиректишь.',
+    next: 'Вызови notFound() из next/navigation — Next.js покажет ближайший not-found.tsx.',
+    code: `// app/not-found.tsx — глобальный 404
+import Link from 'next/link'
+
+export default function NotFound() {
+  return (
+    <div className="text-center py-20">
+      <h2 className="text-4xl font-bold mb-4">404</h2>
+      <p className="text-white/50 mb-6">Страница не найдена</p>
+      <Link href="/">На главную</Link>
+    </div>
+  )
+}
+
+// app/blog/[slug]/page.tsx — программный 404
+import { notFound } from 'next/navigation'
+
+export default async function BlogPost({ params }) {
+  const { slug } = await params
+  const post = await getPost(slug)
+
+  if (!post) notFound() // → показывает ближайший not-found.tsx
+
+  return <article>{post.title}</article>
+}`,
+    notebook: [
+      'notFound() из next/navigation — прерывает рендер и отдаёт HTTP 404',
+      'Иерархия: not-found.tsx в /app/blog перекрывает глобальный для всех /blog/* маршрутов',
+      'app/not-found.tsx — глобальный фолбэк для всего сайта',
+      'Компонент серверный по умолчанию. Может экспортировать metadata',
+    ],
+  },
+  {
+    id: 20,
+    slug: 'error-js',
+    title: 'error.js',
+    subtitle: 'API-справочник файла error.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Надёжность', color: 'amber' }],
+    analogy: 'error.tsx — кислородная маска в самолёте. Если двигатель встал (ошибка в странице), пассажир видит маску (error UI), а не разбитую кабину пилота (Stack Trace).',
+    react: 'Вручную создаёшь class ErrorBoundary компонент и оборачиваешь нужные части приложения.',
+    next: 'Создай error.tsx рядом с page.tsx — автоматически создаётся ErrorBoundary для сегмента.',
+    code: `// app/dashboard/error.tsx
+'use client' // error.tsx ВСЕГДА должен быть Client Component
+
+import { useEffect } from 'react'
+
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void  // повторить попытку рендера
+}) {
+  useEffect(() => {
+    // Логируем в Sentry, DataDog и т.д.
+    console.error(error)
+  }, [error])
+
+  return (
+    <div>
+      <h2>Что-то пошло не так!</h2>
+      <button onClick={reset}>Попробовать снова</button>
+    </div>
+  )
+}`,
+    notebook: [
+      'error.tsx ВСЕГДА "use client" — ErrorBoundary работает только на клиенте',
+      'Props: error (объект ошибки с digest), reset (функция для повторного рендера)',
+      'НЕ ловит ошибки в layout.tsx того же уровня — только в page.tsx',
+      'app/global-error.tsx — особый файл для перехвата ошибок корневого layout',
+    ],
+  },
+  {
+    id: 21,
+    slug: 'template-js',
+    title: 'template.js',
+    subtitle: 'API-справочник файла template.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Роутинг', color: 'purple' }],
+    analogy: 'template.tsx похоже на layout.tsx, но при каждой навигации создаётся заново. Как одноразовая форма: каждый раз — свежая. Layout — многоразовая: заполненная остаётся.',
+    react: 'Нет прямого аналога. Для ремаунта используют трюк с key пропом на компоненте.',
+    next: 'template.tsx — как layout, но ремаунтируется при каждом переходе. Нужен редко.',
+    code: `// app/dashboard/template.tsx
+// Отличие от layout.tsx: создаётся ЗАНОВО при каждой навигации
+export default function Template({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    // Эта анимация сработает при КАЖДОМ переходе на /dashboard/*
+    <div className="animate-fade-in">
+      {children}
+    </div>
+  )
+}
+
+// layout.tsx — НЕ ремаунтируется → состояние СОХРАНЯЕТСЯ
+// template.tsx — ремаунтируется → состояние СБРАСЫВАЕТСЯ
+// useEffect в template → сработает при каждой навигации`,
+    notebook: [
+      'template.tsx ремаунтируется при каждой навигации — состояние сбрасывается',
+      'layout.tsx НЕ ремаунтируется — состояние и данные сохраняются между переходами',
+      'Используй template для: анимаций входа, useEffect при каждом переходе, сброса форм',
+      'По умолчанию предпочитай layout.tsx — template нужен только в особых случаях',
+    ],
+  },
+  {
+    id: 22,
+    slug: 'default-js',
+    title: 'default.js',
+    subtitle: 'API-справочник файла default.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Parallel Routes', color: 'blue' }],
+    analogy: 'default.tsx — запасной экран для Parallel Routes. Если слот @team не знает что показать при текущем URL, он показывает default.tsx — как экран-заглушка при неизвестном состоянии.',
+    react: 'Нет аналога — Parallel Routes специфичны для Next.js App Router.',
+    next: 'Создай default.tsx внутри @slot папки. Показывается когда нет подходящего page.tsx для слота.',
+    code: `// Структура Parallel Routes с default:
+// app/
+// ├── @team/
+// │   ├── default.tsx      ← фолбэк для слота @team
+// │   └── settings/
+// │       └── page.tsx     → /settings (в @team слоте)
+// ├── @analytics/
+// │   ├── default.tsx      ← фолбэк для слота @analytics
+// │   └── page.tsx
+// └── layout.tsx
+
+// app/@team/default.tsx
+export default function TeamDefault() {
+  return <div>Выберите раздел</div>
+}
+
+// Без default.tsx — получишь 404 при hard refresh
+// если URL не совпадает ни с одной страницей слота`,
+    notebook: [
+      'default.tsx нужен в каждой @slot папке как фолбэк для Parallel Routes',
+      'Показывается при hard refresh (F5) — Next.js не знает предыдущего состояния слота',
+      'При soft navigation — Next.js помнит состояние слота, default.tsx не нужен',
+      'Без default.tsx в слоте — 404 если URL не совпадает ни с одной страницей слота',
+    ],
+  },
+  {
+    id: 23,
+    slug: 'forbidden-js',
+    title: 'forbidden.js',
+    subtitle: 'API-справочник файла forbidden.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Безопасность', color: 'amber' }],
+    analogy: 'forbidden.tsx — табличка "Вход запрещён" на двери VIP-зала. Пользователь вошёл в систему (аутентифицирован), но у него нет прав (не авторизован). Это 403, не 404.',
+    react: 'Вручную проверяешь роль и рендеришь 403 компонент или редиректишь на /access-denied.',
+    next: 'Вызови forbidden() из next/navigation — покажет ближайший forbidden.tsx с HTTP 403.',
+    code: `// app/forbidden.tsx — глобальный 403
+import Link from 'next/link'
+
+export default function Forbidden() {
+  return (
+    <div className="text-center py-20">
+      <h2 className="text-4xl font-bold mb-4">403</h2>
+      <p className="text-white/50 mb-6">Доступ запрещён</p>
+      <Link href="/">На главную</Link>
+    </div>
+  )
+}
+
+// app/admin/page.tsx
+import { forbidden } from 'next/navigation'
+import { auth } from '@/lib/auth'
+
+export default async function AdminPage() {
+  const session = await auth()
+
+  if (!session?.user.isAdmin) {
+    forbidden() // → HTTP 403, показывает forbidden.tsx
+  }
+
+  return <div>Панель администратора</div>
+}`,
+    notebook: [
+      'forbidden() из next/navigation — HTTP 403. Появилось в Next.js 15.1',
+      'Включить в next.config.js: experimental: { authInterrupts: true }',
+      '403 vs 404: 403 = нет доступа (ресурс есть), 404 = ресурс не существует',
+      'Иерархично: forbidden.tsx в /app/admin перекроет глобальный для /admin/* маршрутов',
+    ],
+  },
+  {
+    id: 24,
+    slug: 'unauthorized-js',
+    title: 'unauthorized.js',
+    subtitle: 'API-справочник файла unauthorized.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Безопасность', color: 'amber' }],
+    analogy: 'unauthorized.tsx — страница входа. Пользователь не вошёл в систему — он вообще незнаком. "Кто ты такой? Сначала войди." Это 401, а не 403 (тот знает, но запрещён).',
+    react: 'Вручную проверяешь сессию и редиректишь на /login или рендеришь форму входа.',
+    next: 'Вызови unauthorized() из next/navigation — HTTP 401, покажет unauthorized.tsx.',
+    code: `// app/unauthorized.tsx — глобальный 401
+import Link from 'next/link'
+
+export default function Unauthorized() {
+  return (
+    <div className="text-center py-20">
+      <h2 className="text-4xl font-bold mb-4">401</h2>
+      <p className="text-white/50 mb-6">Необходима авторизация</p>
+      <Link href="/login">Войти</Link>
+    </div>
+  )
+}
+
+// app/profile/page.tsx
+import { unauthorized } from 'next/navigation'
+import { getSession } from '@/lib/auth'
+
+export default async function ProfilePage() {
+  const session = await getSession()
+
+  if (!session) {
+    unauthorized() // → HTTP 401, показывает unauthorized.tsx
+  }
+
+  return <div>Профиль: {session.user.name}</div>
+}`,
+    notebook: [
+      'unauthorized() из next/navigation — HTTP 401. Появилось в Next.js 15.1',
+      'Включить: experimental: { authInterrupts: true } в next.config.js',
+      '401 (unauthorized) = не вошёл. 403 (forbidden) = вошёл, но нет прав',
+      'Можно вставить форму входа прямо в unauthorized.tsx вместо редиректа на /login',
+    ],
+  },
+  {
+    id: 25,
+    slug: 'route-js',
+    title: 'route.js',
+    subtitle: 'API-справочник специального файла route.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'API', color: 'blue' }],
+    analogy: 'route.ts — мини Express-контроллер. Вместо app.get("/api/users", handler) — просто создай app/api/users/route.ts с функцией GET. Файл = endpoint.',
+    react: 'Нет. Нужен отдельный backend сервер (Express, Fastify, Hono).',
+    next: 'route.ts в папке = REST endpoint. Экспортируй функции GET, POST, PUT, DELETE...',
+    code: `// app/api/users/route.ts → GET /api/users, POST /api/users
+import { NextRequest, NextResponse } from 'next/server'
+
+export async function GET() {
+  const users = await db.users.findMany()
+  return NextResponse.json(users)
+}
+
+export async function POST(request: NextRequest) {
+  const body = await request.json()
+  const user = await db.users.create({ data: body })
+  return NextResponse.json(user, { status: 201 })
+}
+
+// app/api/users/[id]/route.ts → DELETE /api/users/42
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params
+  await db.users.delete({ where: { id } })
+  return new NextResponse(null, { status: 204 })
+}`,
+    notebook: [
+      'route.ts и page.tsx НЕ могут быть в одной папке — конфликт маршрутов',
+      'Поддерживаются: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS',
+      'NextResponse.json(data, { status, headers }) — стандартный JSON ответ',
+      'Для внутренних мутаций — лучше Server Actions. route.ts — для публичного API',
+    ],
+  },
+  {
+    id: 26,
+    slug: 'instrumentation-js',
+    title: 'instrumentation.js',
+    subtitle: 'API-справочник файла instrumentation.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Мониторинг', color: 'blue' }],
+    analogy: 'instrumentation.ts — датчики в самолёте. Включаются при запуске двигателей (сервер стартует) и отправляют телеметрию в диспетчерскую (Sentry, DataDog, OpenTelemetry).',
+    react: 'Инициализация мониторинга в index.tsx или App.tsx — только клиент, без серверного хука.',
+    next: 'instrumentation.ts в корне — выполняется один раз при старте сервера. Идеально для APM.',
+    code: `// instrumentation.ts (в корне проекта, рядом с package.json)
+export async function register() {
+  // Вызывается ОДИН РАЗ при старте Next.js сервера
+
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    // Только для Node.js runtime
+    const { init } = await import('./sentry.server.config')
+    init()
+  }
+
+  if (process.env.NEXT_RUNTIME === 'edge') {
+    // Только для Edge Runtime
+    const { init } = await import('./sentry.edge.config')
+    init()
+  }
+}
+
+// Перехват ВСЕХ серверных ошибок в одном месте
+export function onRequestError(
+  err: Error,
+  request: { path: string; method: string },
+  context: { routerKind: string }
+) {
+  console.error('[Server Error]', err.message, request.path)
+}`,
+    notebook: [
+      'register() — вызывается один раз при старте сервера, не при каждом запросе',
+      'NEXT_RUNTIME: "nodejs" — обычный сервер, "edge" — Edge Runtime (Vercel Edge)',
+      'onRequestError — хук для централизованного логирования всех серверных ошибок',
+      'Используй для: Sentry, DataDog, OpenTelemetry, Winston логгер на уровне сервера',
+    ],
+  },
+  {
+    id: 27,
+    slug: 'instrumentation-client-js',
+    title: 'instrumentation-client.js',
+    subtitle: 'API-справочник файла instrumentation-client.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Мониторинг', color: 'blue' }],
+    analogy: 'instrumentation-client.ts — датчики для браузера. Запускаются когда пользователь открывает страницу и отслеживают: JS-ошибки, производительность, навигацию между страницами.',
+    react: 'Инициализация в index.tsx. Нет стандартного хука для отслеживания навигации.',
+    next: 'Добавлен в Next.js 15.3. instrumentation-client.ts — клиентский аналог instrumentation.ts.',
+    code: `// instrumentation-client.ts (в корне проекта)
+// Выполняется при загрузке клиентского JavaScript бандла
+
+export function register() {
+  // Инициализация клиентского Sentry
+  Sentry.init({
+    dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    tracesSampleRate: 1.0,
+    integrations: [Sentry.browserTracingIntegration()],
+  })
+}
+
+// Вызывается при каждой навигации (soft navigation)
+export function onRouteChange() {
+  // Трекинг просмотров страниц
+  analytics.page(window.location.pathname)
+
+  // Завершить прогресс-бар навигации
+  NProgress.done()
+}`,
+    notebook: [
+      'Добавлен в Next.js 15.3. Клиентский аналог instrumentation.ts',
+      'register() — выполняется один раз при загрузке клиентского бандла в браузере',
+      'onRouteChange() — хук для каждой client-side навигации между страницами',
+      'Используй для: Sentry клиент, Google Analytics, progress bar, Web Vitals',
+    ],
+  },
+  {
+    id: 28,
+    slug: 'mdx-components-js',
+    title: 'mdx-components.js',
+    subtitle: 'API-справочник файла mdx-components.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Контент', color: 'blue' }],
+    analogy: 'mdx-components.ts — словарь перевода для MDX. MDX пишет "h1" — ты говоришь: "замени на мой <StyledH1>". Стандартные Markdown элементы превращаются в твои компоненты.',
+    react: 'В React настраиваешь MDX компоненты в каждом <MDXProvider> отдельно по месту.',
+    next: 'mdx-components.tsx в корне — глобальный маппинг MDX элементов. Обязателен для @next/mdx.',
+    code: `// mdx-components.tsx (в корне, рядом с next.config.js)
+// ОБЯЗАТЕЛЕН при использовании @next/mdx плагина
+import type { MDXComponents } from 'mdx/types'
+import Image, { ImageProps } from 'next/image'
+import Link from 'next/link'
+
+export function useMDXComponents(components: MDXComponents): MDXComponents {
+  return {
+    // HTML теги → кастомные компоненты
+    h1: ({ children }) => (
+      <h1 className="text-4xl font-bold mt-8 mb-4">{children}</h1>
+    ),
+    a: ({ href, children }) => (
+      <Link href={href!} className="text-purple-400 underline">
+        {children}
+      </Link>
+    ),
+    img: (props) => (
+      <Image sizes="100vw" style={{ width: '100%', height: 'auto' }}
+        {...(props as ImageProps)} />
+    ),
+    ...components, // передаём существующие компоненты дальше
+  }
+}`,
+    notebook: [
+      'mdx-components.tsx — обязателен при использовании @next/mdx плагина',
+      'useMDXComponents — функция возвращает маппинг: HTML тег → React компонент',
+      'img → next/image, a → next/link — автоматическая оптимизация внутри MDX файлов',
+      'MDX позволяет использовать JSX компоненты прямо в Markdown (.mdx файлы)',
+    ],
+  },
+  {
+    id: 29,
+    slug: 'proxy-js',
+    title: 'proxy.js',
+    subtitle: 'API-справочник файла proxy.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Конфиг', color: 'amber' }],
+    analogy: 'proxy.js — инструкция для ресепшн: "если клиент просит /api/data — тихо перенаправь на backend.company.com/data". Клиент не знает куда реально ушёл запрос.',
+    react: 'CRA: поле proxy в package.json. Vite: server.proxy в vite.config.ts.',
+    next: 'В next.config.js функция rewrites() настраивает прозрачное проксирование запросов.',
+    code: `// next.config.js — конфигурация прокси через rewrites
+const nextConfig = {
+  async rewrites() {
+    return [
+      {
+        // /api/weather/* → внешний API
+        source: '/api/weather/:path*',
+        destination: 'https://api.weather.com/:path*',
+      },
+      {
+        // /backend/* → локальный микросервис
+        source: '/backend/:path*',
+        destination: 'http://localhost:3001/:path*',
+      },
+    ]
+  },
+
+  async redirects() {
+    return [
+      {
+        source: '/old-path',
+        destination: '/new-path',
+        permanent: true, // 301 редирект
+      },
+    ]
+  },
+}
+
+module.exports = nextConfig`,
+    notebook: [
+      'rewrites() — прозрачный прокси. URL в браузере НЕ меняется',
+      'redirects() — перенаправление с изменением URL. permanent: true = HTTP 301',
+      ':path* — захватывает всё после сегмента и передаёт на destination',
+      'Основное использование: скрыть реальный URL API, обойти CORS, legacy URLs',
+    ],
+  },
+  {
+    id: 30,
+    slug: 'dynamic-segments',
+    title: 'Dynamic Segments',
+    subtitle: 'Динамические сегменты URL',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Роутинг', color: 'purple' }],
+    analogy: 'Динамический сегмент — именная полка в гардеробе. [slug] — одна вещь, [...slug] — целая секция, [[...slug]] — секция опциональна (пустая тоже подходит).',
+    react: 'react-router: <Route path="/blog/:slug"> или <Route path="/docs/*">.',
+    next: 'Папка в скобках: [slug] → один сегмент, [...slug] → catch-all, [[...slug]] → опциональный.',
+    code: `// [slug] → /blog/my-post  (один сегмент)
+// app/blog/[slug]/page.tsx
+export default async function Post({ params }) {
+  const { slug } = await params  // "my-post"
+  return <h1>Статья: {slug}</h1>
+}
+
+// [...slug] → /docs/a/b/c  (один или несколько)
+// app/docs/[...slug]/page.tsx
+export default async function Docs({ params }) {
+  const { slug } = await params  // ["a", "b", "c"]
+  return <div>{slug.join(' / ')}</div>
+}
+
+// [[...slug]] → /shop  И  /shop/men/shoes  (ноль или несколько)
+// app/shop/[[...slug]]/page.tsx
+export default async function Shop({ params }) {
+  const { slug } = await params  // undefined | ["men", "shoes"]
+  return <div>{slug ? slug.join('/') : 'Все товары'}</div>
+}`,
+    notebook: [
+      '[slug] — одиночный параметр. params.slug — строка',
+      '[...slug] — catch-all. params.slug — массив строк. Нужен хотя бы один сегмент',
+      '[[...slug]] — опциональный catch-all. Совпадает и без сегментов (пустой URL)',
+      'generateStaticParams() — предгенерация статических маршрутов из динамических',
+    ],
+  },
+  {
+    id: 31,
+    slug: 'route-groups',
+    title: 'Route Groups',
+    subtitle: 'Группировка маршрутов без влияния на URL',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Структура', color: 'purple' }],
+    analogy: 'Route Groups — папки-организаторы. Ты группируешь файлы в папку "(проект-А)", но название папки не появляется в URL. Структура для людей, не для браузера.',
+    react: 'В React Router вкладываешь <Route> для организации. Нет файловых соглашений.',
+    next: 'Папка в круглых скобках (marketing) — группа. Не добавляет сегмент в URL.',
+    code: `// app/
+// ├── (marketing)/        ← группа — НЕ влияет на URL
+// │   ├── layout.tsx      ← layout ТОЛЬКО для marketing
+// │   ├── page.tsx        → URL: /
+// │   └── about/
+// │       └── page.tsx    → URL: /about
+// │
+// ├── (shop)/             ← другая группа
+// │   ├── layout.tsx      ← отдельный layout для shop
+// │   ├── products/
+// │   │   └── page.tsx    → URL: /products
+// │   └── cart/
+// │       └── page.tsx    → URL: /cart
+// │
+// └── layout.tsx          ← корневой layout для всех
+
+// Кейс: разные layouts для auth и public страниц:
+// (auth)/login/page.tsx   → /login  (с auth layout)
+// (public)/page.tsx       → /       (с public layout)`,
+    notebook: [
+      '(group-name) — скобки = группа. Имя папки не добавляется в URL',
+      'Каждая группа может иметь свой layout.tsx — разные обёртки для разных разделов',
+      'Популярный паттерн: (auth) и (public) с разными layout для авторизованных страниц',
+      'Нельзя: два page.tsx для одного URL из разных групп — ошибка сборки',
+    ],
+  },
+  {
+    id: 32,
+    slug: 'parallel-routes',
+    title: 'Parallel Routes',
+    subtitle: 'Одновременный рендер нескольких страниц',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Продвинутый', color: 'amber' }],
+    analogy: 'Parallel Routes — разделённый экран в телевизоре. Смотришь матч и новости одновременно. У каждой части — своя навигация и своё состояние загрузки.',
+    react: 'Нет аналога. Рендеришь несколько компонентов в одном layout — без независимой навигации.',
+    next: '@slot папки — слоты для параллельных маршрутов. Каждый слот получает свои page.tsx.',
+    code: `// app/
+// ├── @team/              ← слот "team"
+// │   ├── default.tsx     ← фолбэк
+// │   └── page.tsx
+// ├── @analytics/         ← слот "analytics"
+// │   ├── default.tsx
+// │   └── page.tsx
+// └── layout.tsx          ← получает слоты как props
+
+// app/layout.tsx
+export default function Layout({
+  children,
+  team,
+  analytics,
+}: {
+  children: React.ReactNode
+  team: React.ReactNode      // ← содержимое @team
+  analytics: React.ReactNode // ← содержимое @analytics
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-4">
+      <main className="col-span-2">{children}</main>
+      <aside>{team}</aside>
+      <aside>{analytics}</aside>
+    </div>
+  )
+}`,
+    notebook: [
+      '@folder — папка с @ создаёт слот. Не влияет на URL',
+      'Слоты передаются в layout.tsx как props: { children, team, analytics }',
+      'У каждого слота — независимая навигация и независимое состояние загрузки',
+      'Нужен default.tsx в каждом слоте — фолбэк при hard refresh (F5)',
+    ],
+  },
+  {
+    id: 33,
+    slug: 'intercepting-routes',
+    title: 'Intercepting Routes',
+    subtitle: 'Перехват маршрутов для модальных окон',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Продвинутый', color: 'amber' }],
+    analogy: 'Intercepting Routes — попап в торговом центре. Ты идёшь к стенду (кликаешь товар) — открывается попап внутри текущей страницы. Но если отправить ссылку другу — он видит полную страницу.',
+    react: 'Вручную через состояние: isModal + URL param. Сложно с SSR и прямыми ссылками.',
+    next: '(.) — перехват того же уровня, (..) — уровень выше, (...) — из корня.',
+    code: `// URL-based modal: клик → попап, прямая ссылка → полная страница
+// app/
+// ├── feed/
+// │   └── page.tsx           → /feed (лента фото)
+// ├── photo/
+// │   └── [id]/
+// │       └── page.tsx       → /photo/1 (полная страница)
+// ├── @modal/
+// │   └── (.)photo/          ← перехват /photo из того же уровня
+// │       └── [id]/
+// │           └── page.tsx   → попап при клике из /feed
+// └── layout.tsx
+
+// app/@modal/(.)photo/[id]/page.tsx
+export default async function PhotoModal({ params }) {
+  const { id } = await params
+  const photo = await getPhoto(id)
+  return (
+    <dialog className="fixed inset-0 z-50" open>
+      <img src={photo.url} alt={photo.title} />
+    </dialog>
+  )
+}`,
+    notebook: [
+      '(.) — перехватить маршрут того же уровня папки',
+      '(..) — перехватить маршрут уровнем выше, (...) — из корня /app',
+      'Обычно используется с Parallel Routes (@modal) для "URL-driven modals"',
+      'При soft navigation → попап. При hard refresh или прямой ссылке → полная страница',
+    ],
+  },
+  {
+    id: 34,
+    slug: 'public-folder',
+    title: 'public',
+    subtitle: 'Статические файлы в Next.js',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Основы', color: 'purple' }],
+    analogy: 'Папка /public — витрина магазина. Всё что там лежит — видно всем без обработки. /public/logo.png → URL /logo.png. Никакой компиляции, никакого сервера.',
+    react: 'В CRA и Vite тоже /public. Те же принципы, тот же подход.',
+    next: '/public в корне. Файлы доступны по URL /filename. Next.js не обрабатывает их.',
+    code: `// Структура /public:
+// my-app/
+// └── public/
+//     ├── favicon.ico      → URL: /favicon.ico
+//     ├── logo.png         → URL: /logo.png
+//     ├── robots.txt       → URL: /robots.txt
+//     └── images/
+//         └── hero.jpg     → URL: /images/hero.jpg
+
+// В компонентах — просто путь от корня:
+// ❌ Не надо: import logo from '../../public/logo.png'
+// ✅ Правильно:
+<img src="/logo.png" alt="Logo" />
+
+// ✅ Лучше — с оптимизацией через next/image:
+import Image from 'next/image'
+<Image src="/logo.png" alt="Logo" width={120} height={40} />
+
+// public/robots.txt:
+// User-agent: *
+// Allow: /`,
+    notebook: [
+      '/public — корень для статических файлов. /public/img.png → URL /img.png (без /public)',
+      'НЕ используй import для картинок из /public — просто пиши путь "/filename"',
+      'favicon.ico, robots.txt, sitemap.xml, og-images — кладут в /public',
+      'Файлы кэшируются надолго. Для versioning — добавляй хэш в имя файла',
+    ],
+  },
+  {
+    id: 35,
+    slug: 'src-folder',
+    title: 'src',
+    subtitle: 'Альтернативная структура с папкой src',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'Структура', color: 'purple' }],
+    analogy: 'Папка /src — хранить все личные вещи в одной комнате вместо разбрасывать по всему дому. /src/app, /src/lib, /src/components — весь исходный код в одном месте.',
+    react: 'CRA и Vite используют /src по умолчанию. Стандартная практика в React экосистеме.',
+    next: '/src опциональна. /src/app вместо /app. create-next-app спросит при создании проекта.',
+    code: `// Структура БЕЗ /src (по умолчанию):
+// my-app/
+// ├── app/           ← роуты
+// ├── components/    ← компоненты
+// ├── lib/           ← утилиты
+// └── public/        ← статика
+
+// Структура С /src (опционально):
+// my-app/
+// ├── src/
+// │   ├── app/       ← роуты
+// │   ├── components/
+// │   └── lib/
+// └── public/        ← статика ОСТАЁТСЯ в корне!
+
+// tsconfig.json — алиас настраивается автоматически
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]  // @/components вместо ../../components
+    }
+  }
+}`,
+    notebook: [
+      '/src — опциональная папка. create-next-app предложит её при инициализации',
+      '/public и конфиги (next.config.js, package.json) — остаются в корне, не в /src',
+      '@/ алиас работает в обоих случаях: указывает на /src или на / корень',
+      'Выбери структуру в начале — смена потребует обновления всех импортов',
+    ],
+  },
+  {
+    id: 36,
+    slug: 'metadata-files',
+    title: 'Metadata Files',
+    subtitle: 'Файловые соглашения для метаданных',
+    tags: [{ label: 'Файл-соглашения', color: 'teal' }, { label: 'SEO', color: 'blue' }],
+    analogy: 'Metadata Files — визитные карточки сайта для поисковиков и браузеров. favicon.ico — иконка вкладки, opengraph-image.png — превью в Telegram/VK, robots.txt — инструкция для ботов.',
+    react: 'Вручную добавляешь <link> и <meta> в <head>. Нет файловых соглашений.',
+    next: 'Специальные файлы в /app автоматически генерируют нужные теги без кода.',
+    code: `// Статичные metadata файлы в /app:
+// app/
+// ├── favicon.ico          ← иконка вкладки
+// ├── icon.png             ← иконка (или .svg, .ico)
+// ├── apple-icon.png       ← иконка для iOS
+// ├── opengraph-image.png  ← превью для соцсетей
+// ├── twitter-image.png    ← превью для Twitter/X
+// ├── robots.txt           ← или robots.ts (динамический)
+// └── sitemap.xml          ← или sitemap.ts (динамический)
+
+// app/sitemap.ts — типизированная карта сайта
+import { MetadataRoute } from 'next'
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const posts = await getPosts()
+  return [
+    { url: 'https://example.com', lastModified: new Date() },
+    ...posts.map(post => ({
+      url: \`https://example.com/blog/\${post.slug}\`,
+      lastModified: post.updatedAt,
+    }))
+  ]
+}`,
+    notebook: [
+      'favicon.ico в /app — автоматически добавляется в <head> без кода',
+      'opengraph-image.png — превью при шаре ссылки в Telegram, VK, WhatsApp',
+      'robots.ts и sitemap.ts — TypeScript версии с доступом к БД и динамическим данным',
+      'opengraph-image.tsx — можно генерировать изображения на лету через ImageResponse',
+    ],
+  },
+  {
+    id: 37,
+    slug: 'route-segment-config',
+    title: 'Route Segment Config',
+    subtitle: 'Настройка поведения сегментов маршрута',
+    tags: [{ label: 'Конфиг', color: 'amber' }, { label: 'Перформанс', color: 'purple' }],
+    analogy: 'Route Segment Config — настройки страницы: "эта страница статическая", "кэш 60 секунд", "рендерить на Edge". Экспортируешь константы из файла — Next.js подстраивается.',
+    react: 'Нет. Поведение рендеринга определяется на уровне всего приложения, не страницы.',
+    next: 'Экспортируй константы (dynamic, revalidate, runtime...) из page.tsx или layout.tsx.',
+    code: `// app/blog/page.tsx — примеры Route Segment Config
+
+// Режим рендеринга
+export const dynamic = 'auto'          // авто (по умолчанию)
+export const dynamic = 'force-dynamic' // SSR: всегда свежий запрос
+export const dynamic = 'force-static'  // SSG: всегда статика
+
+// ISR: ревалидация в секундах
+export const revalidate = 60   // обновлять каждые 60 секунд
+export const revalidate = false // кэшировать навсегда
+
+// Runtime
+export const runtime = 'nodejs' // Node.js (по умолчанию)
+export const runtime = 'edge'   // Edge Runtime (быстрее, но меньше API)
+
+// Поведение с неизвестными параметрами
+export const dynamicParams = true  // неизвестный param → SSR
+export const dynamicParams = false // неизвестный param → 404
+
+// Предпочтительный регион деплоя
+export const preferredRegion = ['fra1', 'sfo1']`,
+    notebook: [
+      'dynamic = "force-static" → SSG, "force-dynamic" → SSR, "auto" → Next.js решает сам',
+      'revalidate = 60 → ISR: страница пересоздаётся каждые 60 секунд фоново',
+      'runtime = "edge" — Edge Functions: быстрее старта, но нет Node.js API (нет fs)',
+      'Экспортируй из page.tsx или layout.tsx — применяется ко всему сегменту',
+    ],
+  },
 ]
